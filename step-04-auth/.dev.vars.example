@@ -1,0 +1,7 @@
+# Step 04 Auth environment variables and secrets
+
+# Better Auth secret (minimum 32 characters, used for signing tokens and sessions)
+BETTER_AUTH_SECRET=your_32_character_random_secret_here_replace_me
+
+# Better Auth public URL (optional in dev, defaults to request origin)
+BETTER_AUTH_URL=http://localhost:8787
