@@ -1,0 +1,11 @@
+# Step 05 Environment variables and secrets
+
+# Better Auth secret (minimum 32 characters, used for signing tokens and sessions)
+BETTER_AUTH_SECRET=your_32_character_random_secret_here_replace_me
+
+# Better Auth public URL (optional in dev, defaults to request origin)
+BETTER_AUTH_URL=http://localhost:8787
+
+# Neon Postgres connection string for the business database (use your step-05-dev branch in dev)
+# Format: postgresql://[user]:[password]@[endpoint-id].pooler.[region].neon.tech/[dbname]?sslmode=require
+DATABASE_URL=postgresql://neondb_owner:npg_placeholder@ep-cool-resonance-123456.us-east-2.aws.neon.tech/neondb?sslmode=require
