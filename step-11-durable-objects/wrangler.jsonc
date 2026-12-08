@@ -1,0 +1,53 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-11",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-08",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-auth",
+			"database_id": "0e06134f-53b8-46f7-bd50-fcfb5c879de8"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_KV",
+			"id": "ab47aaf1dc8b45019b5a6a391428826f"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "a3e5cb5724874ba1a80a1f2aad47c42e"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "efff14e872d9432a87c1ecdac7550e97"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	// Step 11: one UserState Durable Object per signed-in user (org:<orgId>:user:<userId>),
+	// holding the draft order and the write rate-limit counter. Bound to the same Worker
+	// that serves /mcp, so tools call it directly.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	// SQLite-backed storage is the recommended (and Free-plan) backend for new classes.
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["UserState"]
+		}
+	],
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.learn-mcp-ahsen.workers.dev"
+	}
+}
