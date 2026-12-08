@@ -1,0 +1,50 @@
+{
+  "name": "learn-mcp-step-10",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build:widgets": "node scripts/build-widgets.mjs",
+    "build:skills": "node scripts/build-skills.mjs",
+    "typecheck": "npm run build:widgets && npm run build:skills && wrangler types && tsc && tsc -p widgets/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "deploy": "npm run build:widgets && npm run build:skills && wrangler deploy",
+    "db:migrate": "tsx db/migrate.ts",
+    "db:migrate:all": "tsx db/migrate.ts --all",
+    "db:seed": "tsx db/seed.ts",
+    "db:anomalies": "tsx db/anomalies.ts",
+    "embed": "tsx db/embed.ts",
+    "eval:retrieval": "tsx evals/run-retrieval.ts",
+    "d1:migrate:local": "wrangler d1 execute learn-mcp-auth --local --file=./migrations/0000_better_auth.sql && wrangler d1 execute learn-mcp-auth --local --file=./migrations/0001_tenants.sql",
+    "d1:migrate:remote": "wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0000_better_auth.sql && wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0001_tenants.sql",
+    "d1:migrate:tenants:local": "wrangler d1 execute learn-mcp-auth --local --file=./migrations/0001_tenants.sql",
+    "d1:migrate:tenants:remote": "wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0001_tenants.sql"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "^1.7.28",
+    "@better-auth/cli": "^1.4.22",
+    "@better-auth/mcp": "^1.7.28",
+    "@better-auth/oauth-provider": "^1.7.28",
+    "@better-auth/sso": "^1.7.29",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "^0.34.1",
+    "better-auth": "^1.7.28",
+    "pg": "8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@types/node": "^24.18.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.169.0"
+  }
+}
