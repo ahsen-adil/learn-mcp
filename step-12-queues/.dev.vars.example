@@ -1,0 +1,21 @@
+# Step 12 Environment variables and secrets
+
+# Better Auth secret (minimum 32 characters, used for signing tokens and sessions)
+BETTER_AUTH_SECRET=your_32_character_random_secret_here_replace_me
+
+# Better Auth public URL (optional in dev, defaults to request origin)
+BETTER_AUTH_URL=http://localhost:8787
+
+# Neon Postgres owner connection string for the shared business database (used by migrations/seeding)
+# Format: postgresql://[user]:[password]@[endpoint-id].pooler.[region].neon.tech/[dbname]?sslmode=require
+DATABASE_URL=postgresql://neondb_owner:npg_placeholder@ep-cool-resonance-123456.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# Neon Postgres owner connection string for the enterprise dedicated database (used by migrations/seeding)
+DATABASE_URL_ENTERPRISE=postgresql://neondb_owner:npg_placeholder@ep-cool-resonance-123456.us-east-2.aws.neon.tech/stockroom_enterprise?sslmode=require
+
+# Local Hyperdrive connection string emulation for vitest and wrangler dev (shared & enterprise)
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://neondb_owner:npg_placeholder@ep-cool-resonance-123456.us-east-2.aws.neon.tech/neondb?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://neondb_owner:npg_placeholder@ep-cool-resonance-123456.us-east-2.aws.neon.tech/stockroom_enterprise?sslmode=require
+
+# Optional: set to 1 in unit tests / CI to use the deterministic offline test embedder
+# USE_TEST_EMBEDDER=1
