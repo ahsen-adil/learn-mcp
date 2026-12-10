@@ -1,0 +1,45 @@
+# Step 17: run the step 17 tests (unit, integration and cross-tenant isolation) on every push.
+# This file sits at the repository root because GitHub only reads workflows from .github/workflows
+# at the root. It works in the step-17-testing-and-observability folder.
+#
+# Repository secrets to add in your fork (Settings > Secrets and variables > Actions):
+#   STEP17_DEV_VARS       the full contents of your step 17 .dev.vars file (test database strings and secrets)
+#   CLOUDFLARE_API_TOKEN  a Cloudflare API token that can use Workers and AI (the test runner
+#                         connects to your account to set up bindings)
+name: step-17-ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write .dev.vars from the repository secret
+        env:
+          DEV_VARS: ${{ secrets.STEP17_DEV_VARS }}
+        run: printf '%s\n' "$DEV_VARS" > .dev.vars
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests (unit, integration and cross-tenant isolation)
+        run: npm test

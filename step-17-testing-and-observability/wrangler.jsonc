@@ -1,0 +1,141 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-17",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-09",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-auth",
+			"database_id": "0e06134f-53b8-46f7-bd50-fcfb5c879de8"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_KV",
+			"id": "ab47aaf1dc8b45019b5a6a391428826f"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "193b4235207c480e97e3e2a31fbc2247"
+		},
+		{
+			// Shared with step 11 (learn-mcp-step-11-enterprise-hyperdrive): the account is at
+			// its 10-Hyperdrive limit. See NOTES.md.
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "efff14e872d9432a87c1ecdac7550e97"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	// Step 11: one UserState Durable Object per signed-in user (org:<orgId>:user:<userId>),
+	// holding the draft order and the write rate-limit counter. Bound to the same Worker
+	// that serves /mcp, so tools call it directly.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	// SQLite-backed storage is the recommended (and Free-plan) backend for new classes.
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["UserState"]
+		}
+	],
+	// Step 12: background bulk imports. This Worker is both the producer (bulk_import_orders
+	// sends to ORDER_IMPORTS) and the consumer (the queue() handler in src/index.ts).
+	"queues": {
+		"producers": [
+			{
+				"binding": "ORDER_IMPORTS",
+				"queue": "order-imports-step-17"
+			},
+			{
+				// Step 15: create_order and submit_draft send one small "order-created"
+				// message here and return; the consumer writes the events and sends
+				// one "webhook-delivery" message per webhook subscriber.
+				"binding": "EVENTS_QUEUE",
+				"queue": "stockroom-events-step-17"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "order-imports-step-17",
+				// Up to 10 messages (each up to 50 CSV rows) per invocation, or whatever
+				// has arrived after 5 seconds.
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				// A message that keeps failing (e.g. Neon unreachable) is retried 5 times,
+				// with the backoff set in code, then moved to the dead-letter queue.
+				"max_retries": 5,
+				"dead_letter_queue": "order-imports-step-17-dlq",
+				// At most 3 consumer invocations at once, so a big import can't flood Neon.
+				"max_concurrency": 3,
+				"retry_delay": 10
+			},
+			{
+				// The dead-letter queue is consumed by the same Worker: it marks the
+				// batch's rows as failed so the import finishes and reports why.
+				"queue": "order-imports-step-17-dlq",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 3
+			},
+			{
+				// Step 15: events. A webhook that keeps failing is retried 5 times with
+				// backoff set in code (about 15 minutes in total), then dead-lettered.
+				// The event itself stays in the Neon log for poll, push and list_recent_events.
+				"queue": "stockroom-events-step-17",
+				"max_batch_size": 10,
+				"max_batch_timeout": 2,
+				"max_retries": 5,
+				"dead_letter_queue": "stockroom-events-step-17-dlq",
+				"max_concurrency": 3
+			},
+			{
+				"queue": "stockroom-events-step-17-dlq",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 1
+			}
+		]
+	},
+	// Step 13: durable year-end sales reports. The Workflow class lives in this same Worker
+	// (exported from src/index.ts), so the MCP tools start it and send it events directly.
+	// Workflow names are account-wide, hence the step number in the name.
+	// Step 14: each run is also an MCP task. The task ID is the instance ID, tasks/get reads
+	// the run's report row, and tasks/cancel terminates the instance (src/report-tasks.ts).
+	"workflows": [
+		{
+			"name": "sales-report-step-17",
+			"binding": "SALES_REPORT_WORKFLOW",
+			"class_name": "SalesReportWorkflow"
+		}
+	],
+	// Step 17: Workers Logs and traces. Every tool call writes one structured log line
+	// (src/security/audit.ts), and the custom spans in src/observability.ts (database,
+	// queue and Workflow calls) appear under each request's trace. Head sampling is 100%
+	// because this is a teaching server with little traffic; lower it in production.
+	"observability": {
+		"logs": {
+			"enabled": true
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-17.learn-mcp-ahsen.workers.dev",
+		// Step 15: how long one events/stream (push) request stays open before the
+		// client reconnects with its cursor (5 minutes).
+		"EVENTS_STREAM_MAX_MS": "300000"
+	}
+}
