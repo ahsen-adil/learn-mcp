@@ -1,0 +1,26 @@
+{
+  "description": "Step 19 dashboard eval set: 20 realistic requests from Stockroom managers and staff. Each names the tool the model should call first, the widget that tool renders (null = text only) and, where it matters, the arguments that pick the right screen (expected_input: every key listed must match). Run automatically with `npm run evals:dashboard`, then by hand in Claude and ChatGPT (record results in evals/results/dashboard-manual.md).",
+  "widgets": ["dashboard", "orders-table", "sales-chart", "order-form", "task-status"],
+  "cases": [
+    { "id": "d01", "intent": "period-review", "prompt": "How did we do last quarter?", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "overview", "period": "last_quarter" } },
+    { "id": "d02", "intent": "forecast", "prompt": "Show me last quarter's sales forecast.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "forecast", "period": "last_quarter" } },
+    { "id": "d03", "intent": "forecast", "prompt": "What revenue should we expect over the next three months?", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "forecast" } },
+    { "id": "d04", "intent": "period-review", "prompt": "Give me a dashboard of how sales are going this year.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "overview", "period": "this_year" } },
+    { "id": "d05", "intent": "products", "prompt": "Which products and categories are driving our revenue this year?", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "products" } },
+    { "id": "d06", "intent": "customers", "prompt": "Who are our best customers over the last 12 months, and which cities do they buy from?", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "customers", "period": "last_12_months" } },
+    { "id": "d07", "intent": "regions", "prompt": "Break down last year's sales by city.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "period": "last_year" } },
+    { "id": "d08", "intent": "workspace", "prompt": "What am I working on right now? My draft order, imports and reports.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "workspace" } },
+    { "id": "d09", "intent": "period-review", "prompt": "Compare last month's revenue and orders with the month before.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "period": "last_month" } },
+    { "id": "d10", "intent": "period-review", "prompt": "Show me our sales KPIs for March to June 2026.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "period": "custom", "start_date": "2026-03-01", "end_date": "2026-06-30" } },
+    { "id": "d11", "intent": "orders-snapshot", "prompt": "Give me a quick snapshot of this month: the numbers and the latest orders.", "expected_tool": "show_sales_dashboard", "expected_widget": "dashboard", "expected_input": { "view": "orders", "period": "this_month" } },
+    { "id": "d12", "intent": "browse-orders", "prompt": "Show me all orders from customer CUST-101 so I can page through them.", "expected_tool": "list_orders", "expected_widget": "orders-table", "expected_input": { "customer_id": "CUST-101" } },
+    { "id": "d13", "intent": "browse-orders", "prompt": "List the orders placed in October 2026 as a table.", "expected_tool": "list_orders", "expected_widget": "orders-table", "expected_input": { "start_date": "2026-10-01", "end_date": "2026-10-31" } },
+    { "id": "d14", "intent": "single-chart", "prompt": "Chart revenue by month and let me switch it to products or customers.", "expected_tool": "get_sales_summary", "expected_widget": "sales-chart", "expected_input": { "group_by": "month" } },
+    { "id": "d15", "intent": "new-order", "prompt": "I need to enter a new order for customer CUST-102.", "expected_tool": "open_order_form", "expected_widget": "order-form", "expected_input": { "customer_id": "CUST-102" } },
+    { "id": "d16", "intent": "full-report", "prompt": "Build the full 2026 sales report as a background job for approval.", "expected_tool": "generate_sales_report", "expected_widget": "task-status", "expected_input": {} },
+    { "id": "d17", "intent": "report-status", "prompt": "Is my latest sales report finished yet?", "expected_tool": "get_report_status", "expected_widget": "task-status", "expected_input": {} },
+    { "id": "d18", "intent": "draft", "prompt": "Add 5 units of PROD-101 to my draft order.", "expected_tool": "add_to_draft", "expected_widget": null, "expected_input": {} },
+    { "id": "d19", "intent": "settings", "prompt": "What currency and fiscal year start is my company set up with?", "expected_tool": "get_company_settings", "expected_widget": null, "expected_input": {} },
+    { "id": "d20", "intent": "policy", "prompt": "What does our sales policy say about discounts for large orders?", "expected_tool": "search_sales_policy", "expected_widget": null, "expected_input": {} }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "passRate": 0.9,
+  "tolerance": 0.05,
+  "note": "Step 18 release gate. The staging eval pass rate must stay at or above passRate minus tolerance. Raise passRate in a reviewed commit after a better run."
+}
