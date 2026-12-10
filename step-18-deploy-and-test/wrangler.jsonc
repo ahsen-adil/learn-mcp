@@ -1,0 +1,263 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Step 18: three environments in one config.
+	//
+	//   (top level)        dev        local only: `npm run dev` and `npm test`. Never deployed.
+	//   env.staging        staging    learn-mcp-step-18-staging, deployed by CI on every merge to main
+	//   env.production     production learn-mcp-step-18, deployed only after a manual approval
+	//
+	// Bindings (D1, KV, Durable Objects, queues, Workflows, vars) are NOT inherited by an
+	// environment in Wrangler, so each environment below declares its own full set. That is
+	// what keeps their data apart: staging and production never share a database, a KV
+	// namespace, a queue or a Workflow.
+	//
+	// Secrets are never in this file. Set them per environment:
+	//   npx wrangler secret put BETTER_AUTH_SECRET --env staging   (and --env production)
+	//   BETTER_AUTH_SECRET, CONFIRMATION_SECRET, DATABASE_URL, DATABASE_URL_ENTERPRISE
+	// See DEPLOYMENT.md.
+	//
+	// The top-level name deliberately differs from production's, so a bare `wrangler deploy`
+	// (no --env) can never overwrite production.
+	"name": "learn-mcp-step-18-dev",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"workers_dev": false,
+	"d1_databases": [
+		{
+			// Local dev uses Miniflare's local copy of this database (wrangler dev / vitest).
+			"binding": "DB",
+			"database_name": "learn-mcp-auth",
+			"database_id": "0e06134f-53b8-46f7-bd50-fcfb5c879de8"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_KV",
+			"id": "ab47aaf1dc8b45019b5a6a391428826f"
+		}
+	],
+	// Local dev only. The real Hyperdrive configs are never contacted locally: .dev.vars sets
+	// CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_* to the Neon step-18 branch.
+	// Staging and production have no Hyperdrive binding (the account is at its 10-config
+	// limit), so src/db.ts connects them through their DATABASE_URL secrets instead.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "193b4235207c480e97e3e2a31fbc2247"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "efff14e872d9432a87c1ecdac7550e97"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	// Step 11: one UserState Durable Object per signed-in user (org:<orgId>:user:<userId>).
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["UserState"]
+		}
+	],
+	// Step 12 imports and step 15 events. Local names; each environment has its own queues.
+	"queues": {
+		"producers": [
+			{ "binding": "ORDER_IMPORTS", "queue": "order-imports-step-18" },
+			{ "binding": "EVENTS_QUEUE", "queue": "stockroom-events-step-18" }
+		],
+		"consumers": [
+			{
+				"queue": "order-imports-step-18",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 5,
+				"dead_letter_queue": "order-imports-step-18-dlq",
+				"max_concurrency": 3,
+				"retry_delay": 10
+			},
+			{ "queue": "order-imports-step-18-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 },
+			{
+				"queue": "stockroom-events-step-18",
+				"max_batch_size": 10,
+				"max_batch_timeout": 2,
+				"max_retries": 5,
+				"dead_letter_queue": "stockroom-events-step-18-dlq",
+				"max_concurrency": 3
+			},
+			{ "queue": "stockroom-events-step-18-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 1 }
+		]
+	},
+	// Steps 13 and 14: the year-end report Workflow (also the engine behind MCP Tasks).
+	"workflows": [
+		{
+			"name": "sales-report-step-18",
+			"binding": "SALES_REPORT_WORKFLOW",
+			"class_name": "SalesReportWorkflow"
+		}
+	],
+	"observability": {
+		"logs": { "enabled": true },
+		"traces": { "enabled": true, "head_sampling_rate": 1 }
+	},
+	"vars": {
+		"ENVIRONMENT": "development",
+		"BETTER_AUTH_URL": "http://localhost:8787",
+		"EVENTS_STREAM_MAX_MS": "300000"
+	},
+
+	"env": {
+		// ------------------------------------------------------------------ staging
+		"staging": {
+			"name": "learn-mcp-step-18-staging",
+			"workers_dev": true,
+			// No public preview URL per uploaded version: only the deployed version is reachable.
+			"preview_urls": false,
+			// Explicitly none (Hyperdrive limit reached): src/db.ts uses the DATABASE_URL secrets.
+			"hyperdrive": [],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "learn-mcp-auth-step-18-staging",
+					"database_id": "a3167bb0-64a1-4355-9b55-299c90233739"
+				}
+			],
+			"kv_namespaces": [
+				{ "binding": "SETTINGS_KV", "id": "04a3925b88ff4a819c542ee5a2f65c39" }
+			],
+			"ai": { "binding": "AI" },
+			// Step 18: the deployed version ID, written into every tool-call log line.
+			"version_metadata": { "binding": "CF_VERSION_METADATA" },
+			"durable_objects": {
+				"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+			},
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS", "queue": "order-imports-step-18-staging" },
+					{ "binding": "EVENTS_QUEUE", "queue": "stockroom-events-step-18-staging" }
+				],
+				"consumers": [
+					{
+						"queue": "order-imports-step-18-staging",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 5,
+						"dead_letter_queue": "order-imports-step-18-staging-dlq",
+						"max_concurrency": 3,
+						"retry_delay": 10
+					},
+					{ "queue": "order-imports-step-18-staging-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 },
+					{
+						"queue": "stockroom-events-step-18-staging",
+						"max_batch_size": 10,
+						"max_batch_timeout": 2,
+						"max_retries": 5,
+						"dead_letter_queue": "stockroom-events-step-18-staging-dlq",
+						"max_concurrency": 3
+					},
+					{ "queue": "stockroom-events-step-18-staging-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 1 }
+				]
+			},
+			"workflows": [
+				{
+					"name": "sales-report-step-18-staging",
+					"binding": "SALES_REPORT_WORKFLOW",
+					"class_name": "SalesReportWorkflow"
+				}
+			],
+			"observability": {
+				"logs": { "enabled": true },
+				"traces": { "enabled": true, "head_sampling_rate": 1 }
+			},
+			"vars": {
+				"ENVIRONMENT": "staging",
+				"BETTER_AUTH_URL": "https://learn-mcp-step-18-staging.learn-mcp-ahsen.workers.dev",
+				"EVENTS_STREAM_MAX_MS": "300000"
+			}
+		},
+
+		// --------------------------------------------------------------- production
+		"production": {
+			"name": "learn-mcp-step-18",
+			"workers_dev": true,
+			// No public preview URL per uploaded version: only the deployed version is reachable.
+			"preview_urls": false,
+			// Explicitly none (Hyperdrive limit reached): src/db.ts uses the DATABASE_URL secrets.
+			"hyperdrive": [],
+			// Custom domain: add a domain to your Cloudflare account first, then uncomment,
+			// set BETTER_AUTH_URL below to the same origin, and redeploy. See DEPLOYMENT.md.
+			// "routes": [{ "pattern": "mcp.example.com", "custom_domain": true }],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "learn-mcp-auth-step-18-production",
+					"database_id": "9d560676-1f23-40be-8a00-497391f32cf7"
+				}
+			],
+			"kv_namespaces": [
+				{ "binding": "SETTINGS_KV", "id": "79d001281fbf47b09b25977258b36fb2" }
+			],
+			"ai": { "binding": "AI" },
+			// Step 18: the deployed version ID, written into every tool-call log line.
+			"version_metadata": { "binding": "CF_VERSION_METADATA" },
+			"durable_objects": {
+				"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+			},
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+			"queues": {
+				"producers": [
+					{ "binding": "ORDER_IMPORTS", "queue": "order-imports-step-18-production" },
+					{ "binding": "EVENTS_QUEUE", "queue": "stockroom-events-step-18-production" }
+				],
+				"consumers": [
+					{
+						"queue": "order-imports-step-18-production",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 5,
+						"dead_letter_queue": "order-imports-step-18-production-dlq",
+						"max_concurrency": 3,
+						"retry_delay": 10
+					},
+					{ "queue": "order-imports-step-18-production-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3 },
+					{
+						"queue": "stockroom-events-step-18-production",
+						"max_batch_size": 10,
+						"max_batch_timeout": 2,
+						"max_retries": 5,
+						"dead_letter_queue": "stockroom-events-step-18-production-dlq",
+						"max_concurrency": 3
+					},
+					{ "queue": "stockroom-events-step-18-production-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 1 }
+				]
+			},
+			"workflows": [
+				{
+					"name": "sales-report-step-18-production",
+					"binding": "SALES_REPORT_WORKFLOW",
+					"class_name": "SalesReportWorkflow"
+				}
+			],
+			// Logs stay at 100% (one line per tool call is cheap); traces are sampled.
+			"observability": {
+				"logs": { "enabled": true },
+				"traces": { "enabled": true, "head_sampling_rate": 0.2 }
+			},
+			"vars": {
+				"ENVIRONMENT": "production",
+				"BETTER_AUTH_URL": "https://learn-mcp-step-18.learn-mcp-ahsen.workers.dev",
+				"EVENTS_STREAM_MAX_MS": "300000"
+			}
+		}
+	}
+}

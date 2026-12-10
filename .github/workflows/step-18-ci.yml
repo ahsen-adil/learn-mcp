@@ -1,0 +1,154 @@
+# Step 18: test, then release through staging to production.
+#
+#   every push / pull request ─▶ test (typecheck + unit + integration + cross-tenant suites)
+#   push to main             ─▶ deploy-staging ─▶ staging-checks ─▶ (manual approval) ─▶ deploy-production
+#
+# staging-checks is the release gate: it runs the cross-tenant suite against the STAGING
+# database and the step 17 automated evals against the STAGING server through the Claude
+# API's MCP connector, and blocks the release if the eval pass rate drops below
+# step-18-deploy-and-test/evals/baseline.json.
+#
+# One-time setup in your fork (see step-18-deploy-and-test/DEPLOYMENT.md):
+#   Settings > Environments: create "staging" and "production". On "production", turn on
+#   "Required reviewers" and add yourself: that is the manual approval.
+#   Repository secrets (Settings > Secrets and variables > Actions):
+#     CLOUDFLARE_API_TOKEN          Workers, D1, KV, Queues, Workflows and AI edit rights
+#     CLOUDFLARE_ACCOUNT_ID         your account ID
+#     STEP18_DEV_VARS               contents of a .dev.vars that points at the step-18 (dev) Neon branch
+#     STEP18_STAGING_DEV_VARS       the same keys, pointing at the staging Neon branch
+#     STEP18_STAGING_DATABASE_URL   staging owner connection string (neondb), for migrations
+#     STEP18_STAGING_DATABASE_URL_ENTERPRISE    staging stockroom_enterprise owner string
+#     STEP18_PRODUCTION_DATABASE_URL            production owner connection string (neondb)
+#     STEP18_PRODUCTION_DATABASE_URL_ENTERPRISE production stockroom_enterprise owner string
+#     ANTHROPIC_API_KEY             Claude API key for the eval run (costs a little per run)
+#     STEP18_STAGING_MCP_TOKEN      a sign-in token for a test user on STAGING (see OBSERVABILITY.md)
+# Worker secrets (BETTER_AUTH_SECRET, CONFIRMATION_SECRET, DATABASE_URL, DATABASE_URL_ENTERPRISE)
+# live in Cloudflare per environment (wrangler secret put ... --env <name>), not here.
+name: step-18-ci
+
+on:
+  push:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+  workflow_dispatch:
+
+# Never run two releases at once; a newer push waits for the running one.
+concurrency:
+  group: step-18-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Write .dev.vars (dev branch) from the repository secret
+        env:
+          DEV_VARS: ${{ secrets.STEP18_DEV_VARS }}
+        run: printf '%s\n' "$DEV_VARS" > .dev.vars
+      - run: npm run typecheck
+      - name: Tests (unit, integration and cross-tenant isolation)
+        run: npm test
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.learn-mcp-ahsen.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate the staging Neon databases (idempotent)
+        env:
+          DATABASE_URL: ${{ secrets.STEP18_STAGING_DATABASE_URL }}
+          ENTERPRISE_URL: ${{ secrets.STEP18_STAGING_DATABASE_URL_ENTERPRISE }}
+        run: |
+          npx tsx db/migrate.ts
+          DATABASE_URL="$ENTERPRISE_URL" npx tsx db/migrate.ts
+      - run: npm run deploy:staging
+      - run: npm run smoke:staging
+
+  staging-checks:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Cross-tenant suite against the staging database
+        env:
+          DEV_VARS: ${{ secrets.STEP18_STAGING_DEV_VARS }}
+        run: |
+          printf '%s\n' "$DEV_VARS" > .dev.vars
+          npm run build
+          npm run test:tenancy
+      - name: Automated evals against staging (Claude API MCP connector)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MCP_URL: https://learn-mcp-step-18-staging.learn-mcp-ahsen.workers.dev/mcp
+          MCP_TOKEN: ${{ secrets.STEP18_STAGING_MCP_TOKEN }}
+        # The runner exits non-zero on any single miss; the gate below decides on the rate.
+        run: npm run evals || true
+      - name: Eval gate (block the release if the pass rate drops)
+        run: npm run evals:gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: step-18-eval-results
+          path: step-18-deploy-and-test/evals/results/
+
+  deploy-production:
+    needs: staging-checks
+    runs-on: ubuntu-latest
+    # The "production" GitHub environment has Required reviewers: the job waits here
+    # until you approve it in the Actions tab.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.learn-mcp-ahsen.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate the production Neon databases (idempotent)
+        env:
+          DATABASE_URL: ${{ secrets.STEP18_PRODUCTION_DATABASE_URL }}
+          ENTERPRISE_URL: ${{ secrets.STEP18_PRODUCTION_DATABASE_URL_ENTERPRISE }}
+        run: |
+          npx tsx db/migrate.ts
+          DATABASE_URL="$ENTERPRISE_URL" npx tsx db/migrate.ts
+      - run: npm run deploy:production
+      - name: Smoke test production (roll back by hand if this fails; see RELEASE.md)
+        run: npm run smoke:production

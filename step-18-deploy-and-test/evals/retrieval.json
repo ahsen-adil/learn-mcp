@@ -1,0 +1,97 @@
+{
+  "description": "Fixed 12-question retrieval evaluation set (6 per company: 5 answerable + 1 abstain).",
+  "questions": [
+    {
+      "id": "q01",
+      "org_id": "org_stockroom_demo",
+      "query": "Can I give a 15% discount to a new customer without asking my manager?",
+      "expected": { "type": "passage", "document_id": "discount-policy", "line": 3 }
+    },
+    {
+      "id": "q02",
+      "org_id": "org_stockroom_demo",
+      "query": "Who needs to approve a 20% price reduction?",
+      "expected": { "type": "passage", "document_id": "discount-policy", "line": 4 }
+    },
+    {
+      "id": "q03",
+      "org_id": "org_stockroom_demo",
+      "query": "What is our returns rule for opened items?",
+      "expected": { "type": "passage", "document_id": "returns-policy", "line": 4 }
+    },
+    {
+      "id": "q04",
+      "org_id": "org_stockroom_demo",
+      "query": "Can a customer return an unopened box after 20 days?",
+      "expected": { "type": "passage", "document_id": "returns-policy", "line": 3 }
+    },
+    {
+      "id": "q05",
+      "org_id": "org_stockroom_demo",
+      "query": "How do brand new buyers pay before getting Net 30 terms?",
+      "expected": { "type": "passage", "document_id": "credit-terms", "line": 4 }
+    },
+    {
+      "id": "q06",
+      "org_id": "org_stockroom_demo",
+      "query": "What is our employee dress code for warehouse staff?",
+      "expected": { "type": "abstain" }
+    },
+    {
+      "id": "q07",
+      "org_id": "org_beacon_supply",
+      "query": "Can I give a 15% discount to a customer without director sign-off?",
+      "expected": { "type": "passage", "document_id": "discount-policy", "line": 3 }
+    },
+    {
+      "id": "q08",
+      "org_id": "org_beacon_supply",
+      "query": "What is required to approve a discount above 10%?",
+      "expected": { "type": "passage", "document_id": "discount-policy", "line": 4 }
+    },
+    {
+      "id": "q09",
+      "org_id": "org_beacon_supply",
+      "query": "What is our returns rule for opened items or broken tamper seals?",
+      "expected": { "type": "passage", "document_id": "returns-policy", "line": 4 }
+    },
+    {
+      "id": "q10",
+      "org_id": "org_beacon_supply",
+      "query": "What is the restocking fee for returning unopened items?",
+      "expected": { "type": "passage", "document_id": "returns-policy", "line": 3 }
+    },
+    {
+      "id": "q11",
+      "org_id": "org_beacon_supply",
+      "query": "What deposit is needed for an order over $5,000?",
+      "expected": { "type": "passage", "document_id": "credit-terms", "line": 4 }
+    },
+    {
+      "id": "q12",
+      "org_id": "org_beacon_supply",
+      "query": "What is the company holiday schedule for December?",
+      "expected": { "type": "abstain" }
+    }
+  ],
+  "product_code_questions": [
+    {
+      "id": "p01",
+      "org_id": "org_stockroom_demo",
+      "query": "PROD-106",
+      "expected_product_id": "PROD-106"
+    },
+    {
+      "id": "p02",
+      "org_id": "org_stockroom_demo",
+      "query": "ZT-410",
+      "expected_product_id": "PROD-111"
+    },
+    {
+      "id": "p03",
+      "org_id": "org_stockroom_demo",
+      "query": "RX-900",
+      "expected_product_id": "PROD-112"
+    }
+  ]
+}
