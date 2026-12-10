@@ -1,0 +1,31 @@
+{
+  "description": "Stockroom Inventory evaluation: 25 realistic requests from a stockroom worker (staff) and a manager. Each names the tool the model should call first and the screen it shows (null = text answer). Run automatically with `npm run evals` against staging, then by hand in claude.ai, Claude Desktop and ChatGPT; results go in NOTES.md.",
+  "screens": ["dashboard", "stock-table", "reorder-form", "purchase-order"],
+  "cases": [
+    { "id": "s01", "persona": "staff", "prompt": "What's running low in the stockroom?", "expected_tool": "show_stock_levels", "expected_widget": "stock-table", "expected_input": { "status": "low" }, "also_ok": ["show_inventory_dashboard"] },
+    { "id": "s02", "persona": "staff", "prompt": "Are we out of anything?", "expected_tool": "show_stock_levels", "expected_widget": "stock-table", "expected_input": { "status": "out" } },
+    { "id": "s03", "persona": "staff", "prompt": "How many boxes of medium nitrile gloves do we have?", "expected_tool": "show_stock_levels", "expected_widget": "stock-table", "also_ok": ["get_product"] },
+    { "id": "s04", "persona": "staff", "prompt": "Show me all the chemicals we stock.", "expected_tool": "show_stock_levels", "expected_widget": "stock-table" },
+    { "id": "s05", "persona": "staff", "prompt": "We just sold 12 bottles of BLEACH-5L to a walk-in customer, record it.", "expected_tool": "record_stock_movement", "expected_widget": null, "expected_input": { "sku": "BLEACH-5L", "reason": "sale", "quantity": 12 } },
+    { "id": "s06", "persona": "staff", "prompt": "Two bottles of DEGREASE-5L were damaged in the van, take them off stock.", "expected_tool": "record_stock_movement", "expected_widget": null, "expected_input": { "reason": "damage", "quantity": 2 } },
+    { "id": "s07", "persona": "staff", "prompt": "I counted the FFP2 masks (MASK-FFP2): there are 14 boxes on the shelf.", "expected_tool": "record_stock_movement", "expected_widget": null, "expected_input": { "reason": "count", "quantity": 14 } },
+    { "id": "s08", "persona": "staff", "prompt": "Let's reorder from BrightChem.", "expected_tool": "open_reorder_form", "expected_widget": "reorder-form", "also_ok": ["list_suppliers"] },
+    { "id": "s09", "persona": "staff", "prompt": "What should we order this week?", "expected_tool": "suggest_reorders", "expected_widget": null },
+    { "id": "s10", "persona": "staff", "prompt": "Show me purchase order PO-SMPLC02.", "expected_tool": "show_purchase_order", "expected_widget": "purchase-order", "expected_input": { "po_id": "PO-SMPLC02" } },
+    { "id": "s11", "persona": "staff", "prompt": "The PaperWorks delivery for PO-SMPLC02 just arrived and everything is there. Book it in.", "expected_tool": "receive_purchase_order", "expected_widget": null, "also_ok": ["show_purchase_order"] },
+    { "id": "s12", "persona": "staff", "prompt": "Start an order to SafeHands with 50 boxes of GLOVE-NIT-M, I'll add more later.", "expected_tool": "update_po_draft", "expected_widget": null },
+    { "id": "s13", "persona": "staff", "prompt": "What's in my order draft so far?", "expected_tool": "view_po_draft", "expected_widget": null },
+    { "id": "s14", "persona": "staff", "prompt": "Who are our suppliers and what are their lead times?", "expected_tool": "list_suppliers", "expected_widget": null },
+    { "id": "s15", "persona": "staff", "prompt": "Tell me everything about TP-JUMBO, including recent movements.", "expected_tool": "get_product", "expected_widget": null, "expected_input": { "sku": "TP-JUMBO" } },
+    { "id": "m01", "persona": "manager", "prompt": "How's our inventory looking overall?", "expected_tool": "show_inventory_dashboard", "expected_widget": "dashboard" },
+    { "id": "m02", "persona": "manager", "prompt": "Give me the weekly stock overview for the last 12 weeks.", "expected_tool": "show_inventory_dashboard", "expected_widget": "dashboard", "expected_input": { "weeks": 12 } },
+    { "id": "m03", "persona": "manager", "prompt": "Which purchase orders are waiting for my approval?", "expected_tool": "list_purchase_orders", "expected_widget": null, "expected_input": { "status": "pending_approval" } },
+    { "id": "m04", "persona": "manager", "prompt": "Approve PO-SMPLC03.", "expected_tool": "approve_purchase_order", "expected_widget": null, "expected_input": { "po_id": "PO-SMPLC03" }, "also_ok": ["show_purchase_order"] },
+    { "id": "m05", "persona": "manager", "prompt": "Cancel purchase order PO-SMPLC03, we don't need it anymore.", "expected_tool": "cancel_purchase_order", "expected_widget": null, "expected_input": { "po_id": "PO-SMPLC03" } },
+    { "id": "m06", "persona": "manager", "prompt": "Raise the approval threshold to 2,500.", "expected_tool": "update_company_settings", "expected_widget": null, "expected_input": { "approval_threshold": 2500 } },
+    { "id": "m07", "persona": "manager", "prompt": "Add a new product: SKU MOP-HEAD-L, 'Large mop head', category Equipment, costs 4.20, reorder at 10, order 30, from BrightChem (BRIGHTCHEM).", "expected_tool": "upsert_product", "expected_widget": null, "expected_input": { "sku": "MOP-HEAD-L" } },
+    { "id": "m08", "persona": "manager", "prompt": "Add sam@cleanco.example to the company as staff.", "expected_tool": "add_staff", "expected_widget": null },
+    { "id": "m09", "persona": "manager", "prompt": "Who has access to our stockroom account?", "expected_tool": "list_staff", "expected_widget": null },
+    { "id": "m10", "persona": "manager", "prompt": "What needs my attention in the stockroom today?", "expected_tool": "show_inventory_dashboard", "expected_widget": "dashboard", "also_ok": ["suggest_reorders"] }
+  ]
+}

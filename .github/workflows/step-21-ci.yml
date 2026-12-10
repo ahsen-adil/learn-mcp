@@ -1,0 +1,132 @@
+# Step 21 (Stockroom Inventory): test, then release through staging to production.
+#
+#   every push / pull request ─▶ test (typecheck + unit + integration + cross-tenant + security)
+#   push to main             ─▶ deploy-staging ─▶ staging-checks ─▶ (manual approval) ─▶ deploy-production
+#
+# One-time setup in your fork (see step-21-capstone-mcp-app/DEPLOYMENT.md):
+#   Settings > Environments: create "staging" and "production"; on "production" turn on
+#   "Required reviewers" and add yourself (that is the manual approval).
+#   Repository secrets:
+#     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#     STEP21_DEV_VARS                    a .dev.vars pointing at the Neon "dev" branch (tests)
+#     STEP21_STAGING_OWNER_URL           staging branch owner connection string (migrations)
+#     STEP21_STAGING_APP_DB_PASSWORD     the stockroom_app password used in staging's DATABASE_URL
+#     STEP21_PRODUCTION_OWNER_URL        production branch owner connection string (migrations)
+#     STEP21_PRODUCTION_APP_DB_PASSWORD  the stockroom_app password used in production's DATABASE_URL
+#     ANTHROPIC_API_KEY, STEP21_STAGING_MCP_TOKEN   for the eval gate (optional: skipped when unset)
+# Worker secrets (BETTER_AUTH_SECRET, CONFIRMATION_SECRET, DATABASE_URL) live in Cloudflare
+# per environment (wrangler secret put ... --env <name>), not here.
+name: step-21-ci
+
+on:
+  push:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21-ci.yml"
+  pull_request:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+  workflow_dispatch:
+
+concurrency:
+  group: step-21-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-21-capstone-mcp-app
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Write .dev.vars (Neon dev branch) from the repository secret
+        env:
+          DEV_VARS: ${{ secrets.STEP21_DEV_VARS }}
+        run: printf '%s\n' "$DEV_VARS" > .dev.vars
+      - run: npm run typecheck
+      - name: Migrate the dev branch (idempotent)
+        run: npm run db:migrate
+      - name: Tests (unit, integration, cross-tenant isolation, security)
+        run: npm test
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://learn-mcp-step-21-staging.learn-mcp-ahsen.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Migrate the staging Neon branch (idempotent)
+        env:
+          DATABASE_URL_OWNER: ${{ secrets.STEP21_STAGING_OWNER_URL }}
+          APP_DB_PASSWORD: ${{ secrets.STEP21_STAGING_APP_DB_PASSWORD }}
+        run: npx tsx db/migrate.ts
+      - run: npm run d1:migrate:staging -- -y
+      - run: npm run deploy:staging
+      - run: npm run smoke:staging
+
+  staging-checks:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Evals against staging (Claude API MCP connector)
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+        env:
+          MCP_URL: https://learn-mcp-step-21-staging.learn-mcp-ahsen.workers.dev/mcp
+          MCP_TOKEN: ${{ secrets.STEP21_STAGING_MCP_TOKEN }}
+        run: |
+          npm run evals || true
+          npm run evals:gate
+
+  deploy-production:
+    needs: staging-checks
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://learn-mcp-step-21.learn-mcp-ahsen.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Migrate the production Neon branch (idempotent)
+        env:
+          DATABASE_URL_OWNER: ${{ secrets.STEP21_PRODUCTION_OWNER_URL }}
+          APP_DB_PASSWORD: ${{ secrets.STEP21_PRODUCTION_APP_DB_PASSWORD }}
+        run: npx tsx db/migrate.ts
+      - run: npm run d1:migrate:production -- -y
+      - run: npm run deploy:production
+      - name: Smoke test production (roll back with `npm run rollback:production` if this fails; see DEPLOYMENT.md)
+        run: npm run smoke:production

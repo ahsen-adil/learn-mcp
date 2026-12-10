@@ -1,0 +1,22 @@
+# Step 21 (Stockroom Inventory): LOCAL values only. Copy to .dev.vars (gitignored) and fill in.
+# Staging and production never read this file: their values are Worker secrets, set with
+#   npx wrangler secret put <NAME> --env staging   (or --env production)
+
+# Better Auth secret (at least 32 random characters). Different in each environment.
+BETTER_AUTH_SECRET=replace_with_32_or_more_random_characters
+BETTER_AUTH_URL=http://localhost:8787
+
+# HMAC key that seals confirmation tokens (at least 32 characters, not the auth secret).
+CONFIRMATION_SECRET=replace_with_another_32_or_more_random_characters
+
+# Neon project stockroom-inventory-step-21, branch "dev".
+# The Worker connects as the least-privilege stockroom_app role (NOBYPASSRLS).
+# `npm run db:migrate` sets that role's password from this URL.
+DATABASE_URL=postgresql://stockroom_app:choose_a_long_random_password@ep-example-pooler.us-east-2.aws.neon.tech/neondb?sslmode=verify-full
+# Owner role: used only by migrations, the seed script and test setup. Never a Worker secret.
+DATABASE_URL_OWNER=postgresql://neondb_owner:npg_placeholder@ep-example-pooler.us-east-2.aws.neon.tech/neondb?sslmode=verify-full
+
+# Only for `npm run evals` (Claude API + MCP connector). Never commit real values.
+# ANTHROPIC_API_KEY=
+# MCP_URL=https://learn-mcp-step-21-staging.<your-subdomain>.workers.dev/mcp
+# MCP_TOKEN=

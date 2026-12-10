@@ -1,0 +1,114 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Step 21: Stockroom Inventory, in three environments.
+	//
+	//   (top level)      dev         local only: `npm run dev` and `npm test`. Never deployed.
+	//   env.staging      staging     learn-mcp-step-21-staging
+	//   env.production   production  learn-mcp-step-21
+	//
+	// Bindings are NOT inherited by an environment in Wrangler, so each environment declares
+	// its own D1 database, KV namespace and Durable Object. Staging and production never share data.
+	//
+	// What the product uses (and why) is in NOTES.md: Workers, D1 (sign-in only), Neon
+	// (business data, row-level security), KV (settings and supplier cache), one Durable
+	// Object class (PO drafts and rate limits). No Queues, Workflows or Hyperdrive:
+	// the client doesn't need them (see NOTES.md, "Extras left out").
+	//
+	// Secrets are never in this file. Set them per environment:
+	//   npx wrangler secret put BETTER_AUTH_SECRET --env staging   (and --env production)
+	//   BETTER_AUTH_SECRET, CONFIRMATION_SECRET, DATABASE_URL (the stockroom_app role's connection string)
+	//
+	// The top-level name differs from production's, so a bare `wrangler deploy` (no --env)
+	// can never overwrite production.
+	"name": "learn-mcp-step-21-dev",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"workers_dev": false,
+	"d1_databases": [
+		{
+			// Local only (Miniflare). This ID is never contacted: dev has no remote D1.
+			"binding": "DB",
+			"database_name": "learn-mcp-auth-step-21-dev",
+			"database_id": "00000000-0000-4000-8000-000000000021"
+		}
+	],
+	"kv_namespaces": [
+		{
+			// Local only (Miniflare).
+			"binding": "SETTINGS_KV",
+			"id": "00000000000040008000000000000021"
+		}
+	],
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	"durable_objects": {
+		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+	"observability": {
+		"logs": { "enabled": true },
+		"traces": { "enabled": true, "head_sampling_rate": 1 }
+	},
+	"vars": {
+		"ENVIRONMENT": "development",
+		"BETTER_AUTH_URL": "http://localhost:8787"
+	},
+
+	"env": {
+		// ------------------------------------------------------------------ staging
+		"staging": {
+			"name": "learn-mcp-step-21-staging",
+			"workers_dev": true,
+			"preview_urls": false,
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "learn-mcp-auth-step-21-staging",
+					"database_id": "2becf0ec-3310-4128-8e09-bc30dd467635"
+				}
+			],
+			"kv_namespaces": [{ "binding": "SETTINGS_KV", "id": "6ae0d96eb9c1490e805e59645f3ff827" }],
+			"version_metadata": { "binding": "CF_VERSION_METADATA" },
+			"durable_objects": {
+				"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+			},
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+			"observability": {
+				"logs": { "enabled": true },
+				"traces": { "enabled": true, "head_sampling_rate": 1 }
+			},
+			"vars": {
+				"ENVIRONMENT": "staging",
+				"BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.learn-mcp-ahsen.workers.dev"
+			}
+		},
+
+		// --------------------------------------------------------------- production
+		"production": {
+			"name": "learn-mcp-step-21",
+			"workers_dev": true,
+			"preview_urls": false,
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "learn-mcp-auth-step-21-production",
+					"database_id": "9306b3e1-bcdc-463b-9004-00beff75aa03"
+				}
+			],
+			"kv_namespaces": [{ "binding": "SETTINGS_KV", "id": "5395c5e0247f4ea18ccb3517a315b12a" }],
+			"version_metadata": { "binding": "CF_VERSION_METADATA" },
+			"durable_objects": {
+				"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+			},
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+			// Logs stay at 100% (one line per tool call is cheap); traces are sampled.
+			"observability": {
+				"logs": { "enabled": true },
+				"traces": { "enabled": true, "head_sampling_rate": 0.2 }
+			},
+			"vars": {
+				"ENVIRONMENT": "production",
+				"BETTER_AUTH_URL": "https://learn-mcp-step-21.learn-mcp-ahsen.workers.dev"
+			}
+		}
+	}
+}
