@@ -1,0 +1,37 @@
+# Step 20: LOCAL (dev environment) values only. Copy to .dev.vars (gitignored) and fill in.
+# Staging and production never read this file: their values are Worker secrets, set with
+#   npx wrangler secret put <NAME> --env staging   (or --env production)
+# See DEPLOYMENT.md.
+
+# Better Auth secret (at least 32 random characters). Use a different value in each environment.
+BETTER_AUTH_SECRET=replace_with_32_or_more_random_characters
+
+# Local public URL. Staging and production set BETTER_AUTH_URL as a var in wrangler.jsonc.
+BETTER_AUTH_URL=http://localhost:8787
+
+# Neon project learn-mcp-step-18, branch step-20 (dev). Owner role, pooled endpoint.
+# Used by migrations, seeding and the test runner.
+DATABASE_URL=postgresql://neondb_owner:npg_placeholder@ep-example-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL_ENTERPRISE=postgresql://neondb_owner:npg_placeholder@ep-example-123456-pooler.us-east-2.aws.neon.tech/stockroom_enterprise?sslmode=require
+
+# Local Hyperdrive emulation for wrangler dev and vitest (same step-20 branch).
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://neondb_owner:npg_placeholder@ep-example-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://neondb_owner:npg_placeholder@ep-example-123456-pooler.us-east-2.aws.neon.tech/stockroom_enterprise?sslmode=require
+
+# Step 16: HMAC key that seals confirmation tokens (at least 32 characters, separate from BETTER_AUTH_SECRET).
+CONFIRMATION_SECRET=replace_with_another_32_or_more_random_characters
+
+# Only for `npm run evals` (step 17) and the CI eval gate. Never commit real values.
+# ANTHROPIC_API_KEY=
+# MCP_URL=https://learn-mcp-step-20-staging.<your-subdomain>.workers.dev/mcp
+# MCP_TOKEN=
+
+# Optional: deterministic offline embedder for tests and CI
+# USE_TEST_EMBEDDER=1
+
+# Step 20: Stripe, TEST MODE ONLY (the server refuses any key that isn't sk_test_/rk_test_).
+# Staging and production: npx wrangler secret put STRIPE_SECRET_KEY --env <env>
+STRIPE_SECRET_KEY=sk_test_replace_me
+# Locally any long value works (the tests sign their own events). For staging and production,
+# scripts/stripe-setup.mjs creates the Stripe endpoint and stores its whsec_ secret for you.
+STRIPE_WEBHOOK_SECRET=whsec_replace_me
