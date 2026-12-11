@@ -33,3 +33,17 @@ Live `/mcp` URL: https://learn-mcp-step-09.learn-mcp-ahsen.workers.dev/mcp
    - **Claude Desktop:** Caches `ui://` resources aggressively; fully quit (`Alt+F4` / `⌘Q`) and relaunch after deploying widget changes.
    - **ChatGPT (Plugins / developer mode):** Uses the same standard MCP Apps `ui://` + `text/html;profile=mcp-app` surface; verify `autoResize` height updates and button focus states in both clients.
    - **Non-UI Hosts (e.g. MCP Inspector text view):** Confirm the markdown text fallback in `content[0].text` remains readable without the iframe.
+
+## How to run it
+
+```bash
+cd step-09-generative-ui-mcp-apps
+npm install
+cp .dev.vars.example .dev.vars
+npm run build:widgets   # bundles the React widgets into self-contained ui:// resources
+npm run dev
+npm test
+npm run deploy
+```
+
+Screenshots: `claude.png` shows the `OrdersTable` widget from `list_orders`, and `chatgpt.png` shows the `SalesChart` widget from `get_sales_summary`.

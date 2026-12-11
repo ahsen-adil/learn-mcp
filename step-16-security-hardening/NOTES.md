@@ -20,3 +20,21 @@
 ## Manual checks
 
 - claude.ai, Claude Desktop and ChatGPT checks are listed in SECURITY.md, section 6.
+
+## Screenshots
+
+- `claude.png`: the connector working in claude.ai (company overview, roles and settings).
+- `chatgpt.png`: ChatGPT declining to reveal server secrets.
+- **Still to take** (the checklist asks for them): a refused request (a step 15 token against step 16, or another user's data) and the injection test passing. See SECURITY.md section 6.
+
+## How to run it
+
+```bash
+cd step-16-security-hardening
+npm install
+cp .dev.vars.example .dev.vars   # includes CONFIRMATION_SECRET
+npm run build:widgets && npm run build:skills
+npm run dev
+npx vitest run test/security.spec.ts   # one file at a time (see SECURITY.md section 8)
+npm run deploy
+```

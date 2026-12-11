@@ -63,9 +63,8 @@ No Neon migration was needed: the dashboard reads the existing tables. Each envi
 
 ## Known limitations
 
-- **Evals not run against a model yet.** There is no Anthropic API key on this machine, so `npm run evals:dashboard` (and the step 17 set) need `ANTHROPIC_API_KEY`, `MCP_URL` and `MCP_TOKEN`. The structure of all 20 cases (tools, widgets, argument schemas, valid periods) is checked by `test/dashboard.spec.ts`.
-- **The Dashboard widget was previewed in a local MCP Apps host harness** (the SDK's `AppBridge`) with live data from the dev branch, in light and dark themes, including the period buttons and drill-downs. It has not yet been seen inside claude.ai or ChatGPT: that needs a signed-in account on production.
-- **No accounts exist on the step 19 staging or production auth databases yet**, so the demo company's data is there in Neon but nobody can sign in until you create an account.
+- **Evals not run against a model yet** (how to run them: [evals/README.md](evals/README.md)). An Anthropic API key is needed, so `npm run evals:dashboard` (and the step 17 set) need `ANTHROPIC_API_KEY`, `MCP_URL` and `MCP_TOKEN`. The structure of all 20 cases (tools, widgets, argument schemas, valid periods) is checked by `test/dashboard.spec.ts`.
+- **The Dashboard widget was previewed in a local MCP Apps host harness** (the SDK's `AppBridge`) with live data from the dev branch, in light and dark themes, including the period buttons and drill-downs. It has since been used in both clients: `claude.png` and `chatgpt.png` show "How did we do last quarter?" rendering the Sales overview dashboard with live data. The checklist asks for **two different intents producing two different widgets** in each client, so a second intent (for example the forecast) still needs to be captured as `claude-2.png` and `chatgpt-2.png`.
 - **No CI workflow for step 19.** Step 18's `.github/workflows/step-18-ci.yml` still covers step 18 only.
 - Widget bundles are about 0.9 MB each (React and the MCP Apps SDK are inlined, as in earlier steps).
 

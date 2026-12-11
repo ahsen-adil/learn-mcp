@@ -168,7 +168,7 @@ Unit + cross-tenant + security: **40/40 pass**; tools: **29/29 pass** (69 tests)
 | Claude Desktop | _to record_ | |
 | ChatGPT | _to record_ | |
 
-**Running the evals:** create a test account on staging, load the cleaning sample data, copy an access token (for example from the connector's OAuth flow, or a session token after `POST /api/auth/organization/set-active`), then set `ANTHROPIC_API_KEY`, `MCP_URL` and `MCP_TOKEN` and run `npm run evals`. In each client, paste the 25 prompts in a fresh chat each and record the first tool called and the screen shown.
+**Running the evals:** step by step in [evals/README.md](evals/README.md) (run `npm run evals:preflight` first; it costs nothing). In short: create a test account on staging, load the cleaning sample data, copy an access token (for example from the connector's OAuth flow, or a session token after `POST /api/auth/organization/set-active`), then set `ANTHROPIC_API_KEY`, `MCP_URL` and `MCP_TOKEN` and run `npm run evals`. In each client, paste the 25 prompts in a fresh chat each and record the first tool called and the screen shown.
 
 ## 6. Known limits and fallbacks
 - One supplier per product; a product bought from two suppliers needs two SKUs.

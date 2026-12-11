@@ -1,3 +1,5 @@
+**Live `/mcp` URL:** https://learn-mcp-step-05.learn-mcp-ahsen.workers.dev/mcp
+
 # Step 05: Relational Databases and Normal Forms with Neon
 
 ## Overview & Stockroom Context

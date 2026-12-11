@@ -1,5 +1,7 @@
 Live `/mcp` URL: https://learn-mcp-step-10.learn-mcp-ahsen.workers.dev/mcp
 
+**Project defence video:** _(add the unlisted link after recording; see SUBMITTING.md section 10)_
+
 # Step 10 Notes: Skills over MCP
 
 ## How Skills over MCP Works Here

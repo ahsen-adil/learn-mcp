@@ -65,6 +65,14 @@ jobs:
           DEV_VARS: ${{ secrets.STEP18_DEV_VARS }}
         run: printf '%s\n' "$DEV_VARS" > .dev.vars
       - run: npm run typecheck
+      - name: Check the STEP18_DEV_VARS secret is set
+        env:
+          DEV_VARS: ${{ secrets.STEP18_DEV_VARS }}
+        run: |
+          if [ -z "$DEV_VARS" ]; then
+            echo "::error::Add the STEP18_DEV_VARS repository secret: the contents of a .dev.vars that points at a TEST Neon branch, never production."
+            exit 1
+          fi
       - name: Tests (unit, integration and cross-tenant isolation)
         run: npm test
 

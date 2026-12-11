@@ -18,11 +18,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
           cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
       - run: npm ci
+      # Types come from .dev.vars.example (npm run cf-typegen), so typecheck needs no secrets.
       - run: npm run typecheck
+      - name: Check the STEP08_DEV_VARS secret is set
+        env:
+          DEV_VARS: ${{ secrets.STEP08_DEV_VARS }}
+        run: |
+          if [ -z "$DEV_VARS" ]; then
+            echo "::error::Add the STEP08_DEV_VARS repository secret: the contents of a .dev.vars that points at a TEST Neon branch, never production."
+            exit 1
+          fi
+      - name: Write .dev.vars from the repository secret
+        env:
+          DEV_VARS: ${{ secrets.STEP08_DEV_VARS }}
+        run: printf '%s\n' "$DEV_VARS" > .dev.vars
       - name: Run unit, cross-tenant, and offline retrieval eval tests
         env:
           USE_TEST_EMBEDDER: "1"

@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "build:widgets": "node scripts/build-widgets.mjs",
     "build:skills": "node scripts/build-skills.mjs",
-    "typecheck": "npm run build:widgets && npm run build:skills && wrangler types && tsc && tsc -p widgets/tsconfig.json --noEmit",
+    "cf-typegen": "wrangler types --env-file .dev.vars.example",
+    "typecheck": "npm run build:widgets && npm run build:skills && npm run cf-typegen && tsc && tsc -p widgets/tsconfig.json --noEmit",
     "test": "vitest run",
     "deploy": "npm run build:widgets && npm run build:skills && wrangler deploy",
     "db:migrate": "tsx db/migrate.ts",
@@ -19,6 +20,7 @@
     "d1:migrate:remote": "wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0000_better_auth.sql && wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0001_tenants.sql",
     "d1:migrate:tenants:local": "wrangler d1 execute learn-mcp-auth --local --file=./migrations/0001_tenants.sql",
     "d1:migrate:tenants:remote": "wrangler d1 execute learn-mcp-auth --remote --file=./migrations/0001_tenants.sql",
+    "evals:preflight": "node evals/preflight.mjs tool-evals.json",
     "evals": "node evals/run-tool-evals.ts"
   },
   "dependencies": {

@@ -1,5 +1,7 @@
 Live `/mcp` URL: https://learn-mcp-step-15.learn-mcp-ahsen.workers.dev/mcp
 
+**Project defence video:** _(add the unlisted link after recording; see SUBMITTING.md section 10)_
+
 # Step 15 Notes: Events
 
 ## How the Events extension works (prompt 2)

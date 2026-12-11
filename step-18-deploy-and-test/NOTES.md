@@ -49,8 +49,9 @@ On 2026-12-10, against production:
 - **No Hyperdrive in staging or production** (account limit), as above. Each request opens a direct connection to Neon's pooler, which is a little slower than Hyperdrive.
 - **Top-level (dev) config still names the step 16 Hyperdrive IDs.** They are never contacted: `.dev.vars` sets local connection strings to the step-18 branch. Wrangler prints a warning that staging and production have no Hyperdrive; that's intentional.
 - **Policy embeddings** (`npm run embed`) are generated per company once companies exist in an environment's D1. No company has signed up on staging or production yet, so policy search has nothing to search until you add a policy document or run `npm run embed` against that environment.
-- **CI has not run yet.** It needs the GitHub environments and repository secrets listed in the workflow file.
-- **Evals and the cross-client test plan not run yet.** They need an Anthropic API key, a signed-in test user and the three clients.
+- **CI ran on push but failed at typecheck** (no `.dev.vars` in CI, so `wrangler types` dropped the secrets from `Env`). Fixed: `typecheck` now builds types from `.dev.vars.example`. The tests and the release jobs still need the GitHub environments and repository secrets listed in the workflow file.
+- **Evals not run yet.** They need an Anthropic API key and a signed-in test user's token (see [evals/README.md](evals/README.md)).
+- **Cross-client test plan only partly recorded.** `chatgpt.png` shows ChatGPT listing the production server's 30 tools. `claude.png` shows Claude listing its own built-in tools, not this server's, so it doesn't yet show the server passing TEST-PLAN.md: retake it.
 
 ## Next steps (manual)
 

@@ -19,7 +19,7 @@ CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql:/
 
 # Step 16: HMAC key that seals confirmation tokens for destructive tools (at least 32 characters).
 # Keep it separate from BETTER_AUTH_SECRET. Set it in production with: wrangler secret put CONFIRMATION_SECRET
-CONFIRMATION_SECRET
+CONFIRMATION_SECRET=replace-with-a-random-32-byte-value
 
 # Optional: set to 1 in unit tests / CI to use the deterministic offline test embedder
 # USE_TEST_EMBEDDER=1

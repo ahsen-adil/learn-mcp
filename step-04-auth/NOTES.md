@@ -2,6 +2,8 @@
 
 **Live MCP URL:** `https://learn-mcp-step-04.learn-mcp-ahsen.workers.dev/mcp`
 
+**Project defence video:** _(add the unlisted link after recording; see SUBMITTING.md section 10)_
+
 ## Overview
 
 In Step 04, the Stockroom Account Notes server was secured behind OAuth 2.1 authentication backed by Better Auth and Cloudflare D1. Every user belongs to a company (tenant) with a role (`member` or `admin`), personal workspaces are provisioned upon first sign-in, notes are strictly partitioned in Workers KV by tenant and user (`org:<orgId>:user:<userId>:note:<noteId>`), and tools enforce tenant isolation and role-based access control (RBAC).
@@ -118,3 +120,37 @@ To support Enterprise-Managed Authorization, our authorization server would acce
   - Runtime OpenID Connect and SAML 2.0 Single Sign-On (`@better-auth/sso`).
 - **Enterprise-Managed Authorization Support:** Better Auth does **not** yet natively implement the draft MCP Enterprise-Managed Authorization ID-JAG assertion grant profile (`urn:ietf:params:oauth:grant-type:jwt-bearer` / ID-JAG exchange).
 - **Decision:** In accordance with the bootcamp guidelines ("Check whether Better Auth supports it yet, and build it only if it does"), we do not introduce fragile monkey-patches or unstandardized custom endpoints. We have architected and documented the exact verification pipeline above, and will enable native support once it lands in the official `@better-auth/mcp` or `@better-auth/oauth-provider` packages.
+
+---
+
+<!-- Sections below drafted by Claude from the code; reread and rewrite in your own words. -->
+
+## Tools
+
+| Tool | Who | What it does |
+| --- | --- | --- |
+| `list_notes`, `get_note` | any member | read your own notes in your company |
+| `create_note`, `delete_note` | any member | write or delete your own notes |
+| `list_company_members` | admin only | list the members of your company |
+
+Notes are stored in KV under `org:<orgId>:user:<userId>:note:<noteId>`. The company and user come from the verified token, never from tool input.
+
+## Screenshots
+
+- `claude.png`: a note created through the `step=04` connector after signing in.
+- `claude-2-approval.png`: Claude asks for approval before the write tool `create_note` runs.
+- `claude-3-connector.png`: the connector in claude.ai, with read-only and write/delete tools separated.
+- `claude-4-consent.png`: the OAuth consent screen. `claude-5-signup.png`: the sign-up page (email covered).
+- `chatgpt.png`: **still to take** (sign in and use your own notes in ChatGPT).
+
+## How to run it
+
+```bash
+cd step-04-auth
+npm install
+cp .dev.vars.example .dev.vars   # BETTER_AUTH_SECRET and BETTER_AUTH_URL
+npm run d1:migrate:local
+npm run dev                      # http://localhost:8787/mcp
+npm test
+npm run d1:migrate:remote && npm run deploy
+```

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "typecheck": "wrangler types && tsc",
+    "cf-typegen": "wrangler types --env-file .dev.vars.example",
+    "typecheck": "npm run cf-typegen && tsc",
     "test": "vitest run",
     "deploy": "wrangler deploy",
     "db:migrate": "tsx db/migrate.ts",

@@ -6,7 +6,8 @@
     "dev": "npm run build:widgets && wrangler dev",
     "build:widgets": "node scripts/build-widgets.mjs",
     "build": "npm run build:widgets",
-    "typecheck": "npm run build:widgets && wrangler types && tsc && tsc -p widgets/tsconfig.json --noEmit",
+    "cf-typegen": "wrangler types --env-file .dev.vars.example",
+    "typecheck": "npm run build:widgets && npm run cf-typegen && tsc && tsc -p widgets/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:tenancy": "vitest run test/cross-tenant.spec.ts",
     "deploy": "npm run deploy:staging",
@@ -23,6 +24,7 @@
     "d1:migrate:local": "wrangler d1 execute DB --local --file=./migrations/0000_better_auth.sql",
     "d1:migrate:staging": "wrangler d1 execute DB --env staging --remote --file=./migrations/0000_better_auth.sql",
     "d1:migrate:production": "wrangler d1 execute DB --env production --remote --file=./migrations/0000_better_auth.sql",
+    "evals:preflight": "node evals/preflight.mjs prompts.json",
     "evals": "node evals/run-evals.ts",
     "evals:gate": "node scripts/eval-gate.mjs"
   },

@@ -1,5 +1,7 @@
 Live `/mcp` URL: https://learn-mcp-step-08.learn-mcp-ahsen.workers.dev/mcp
 
+**Project defence video:** _(add the unlisted link after recording; see SUBMITTING.md section 10)_
+
 # Step 08 Notes: Search by Meaning with pgvector
 
 ## Plain-Words Concepts

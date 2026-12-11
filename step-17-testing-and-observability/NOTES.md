@@ -22,12 +22,12 @@
 - **Shared Neon branch (decided).** The `learn-mcp` project is at Neon's 10-branch limit, and no branch can be removed: the branches form one chain (`production → step-05 → … → step-12 → step-16`), Neon will not delete a branch that has children, and `step-16` is the live Step 16 database. So Step 17 deliberately reads and writes the **step-16 branch**. This is safe because Step 17 adds no migrations, but the two steps share data and test writes.
 - **Shared resources with Step 16.** Step 17 uses the same Hyperdrive config, D1 auth database (`learn-mcp-auth`) and KV namespace as Step 16. Only its queues, Workflow and Worker name are its own.
 - **Evals not run.** The automated run needs an Anthropic API key and a test user's bearer token. No results exist yet.
-- **Manual client checks not done.** claude.ai, Claude Desktop and ChatGPT have not been tested for Step 17.
-- **CI not run.** It needs the `CLOUDFLARE_API_TOKEN` and `STEP17_DEV_VARS` repository secrets.
+- **Client checks.** `claude.png` shows the monthly-sales-review skill run through the step 17 connector in claude.ai (SalesChart and OrdersTable widgets). `chatgpt.png` shows the same server in ChatGPT (OrdersTable and SalesChart). The checklist also asks for passing CI, eval results and a trace of a tool call: add those as `ci.png`, `evals.png` and `trace.png` once they exist.
+- **CI ran on every push but failed at typecheck.** Without `.dev.vars` in CI, `wrangler types` generated an `Env` with no secrets, so `tsc` failed. Fixed: `typecheck` now builds types from `.dev.vars.example` (`npm run cf-typegen`), so it needs no secrets. The tests still need the `STEP17_DEV_VARS` repository secret (pointing at a test Neon branch, never production) to reach the database.
 - **Tracing sampling at 100%.** Fine for this course; lower `head_sampling_rate` in `wrangler.jsonc` before real traffic.
 
 ## Next steps
 
-1. Run `npm run evals` and record the results in `evals/results/`.
+1. Run `npm run evals` (see [evals/README.md](evals/README.md)). Results are written to `evals/results/` automatically.
 2. Test in claude.ai, Claude Desktop and ChatGPT using the sheet in [evals/results/manual-pass.md](evals/results/manual-pass.md), and save `claude.png` and `chatgpt.png`.
 3. Commit in GitHub Desktop and tag `step-17-done`.

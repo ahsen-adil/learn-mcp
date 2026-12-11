@@ -64,17 +64,21 @@ async function askModel(prompt: string, apiKey: string, mcpUrl: string, mcpToken
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 1024,
+      // Room for adaptive thinking before the first tool call; 1024 could stop the turn early.
+      max_tokens: 4096,
       messages: [{ role: "user", content: prompt }],
       mcp_servers: [{ type: "url", url: mcpUrl, name: SERVER_NAME, authorization_token: mcpToken }],
       tools: [{ type: "mcp_toolset", mcp_server_name: SERVER_NAME }],
     }),
   });
   if (!res.ok) {
-    // Report the status only: the body can echo request details.
-    throw new Error(`Claude API returned HTTP ${res.status}`);
+    // Report the status and error type only: the body can echo request details.
+    const err = (await res.json().catch(() => null)) as { error?: { type?: string } } | null;
+    throw new Error(`Claude API returned HTTP ${res.status}${err?.error?.type ? ` (${err.error.type})` : ""}`);
   }
-  const body = (await res.json()) as { content: ContentBlock[] };
+  const body = (await res.json()) as { content: ContentBlock[]; stop_reason?: string };
+  // Check why the turn ended before reading it, so a refusal isn't scored as "no tool".
+  if (body.stop_reason === "refusal") throw new Error("the model declined (stop_reason refusal)");
   return body.content
     .filter((b) => b.type === "mcp_tool_use" && b.name)
     .map((b) => ({ name: b.name as string, input: b.input ?? {} }));
